@@ -77,33 +77,77 @@ export const getProductById = async (req, res) => {
 export const createProduct = async (req, res) => {
   try {
     const {
-      name, category, subCategory,
-      price, originalPrice,
-      images, sizes, colors,
-      description, stockCount,
+      name,
+      category,
+      subCategory,
+      price,
+      originalPrice,
+      images,
+      sizes,
+      colors,
+      description,
+      stockCount,
     } = req.body;
 
-    if (!name || !category || !subCategory || !price || !description) {
-      return res.status(400).json({ message: "All required fields must be provided" });
+    // Required fields validation
+    if (
+      !name ||
+      !category ||
+      !subCategory ||
+      !price ||
+      !description
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "All required fields must be provided",
+      });
     }
 
-    // ✅ Discount auto calculate
-    const calcOriginalPrice = originalPrice || Math.round(price * 1.4);
-    const calcDiscount = Math.round(((calcOriginalPrice - price) / calcOriginalPrice) * 100);
+    // Convert prices to numbers
+    const sellingPrice = Number(price);
+
+    // Original price nahi diya gaya to automatically calculate hoga
+    const calcOriginalPrice = originalPrice
+      ? Number(originalPrice)
+      : Math.round(sellingPrice * 1.4);
+
+    // Original price selling price se greater hona chahiye
+    if (calcOriginalPrice <= sellingPrice) {
+      return res.status(400).json({
+        success: false,
+        message:
+          "Original price must be greater than selling price",
+      });
+    }
+
+    // Discount automatically calculate
+    const calcDiscount = Math.round(
+      ((calcOriginalPrice - sellingPrice) / calcOriginalPrice) * 100
+    );
 
     const product = new Product({
       name,
       category,
       subCategory,
-      price,
+
+      // Selling price
+      price: sellingPrice,
+
+      // MRP / Original price
       originalPrice: calcOriginalPrice,
-      discount: calcDiscount,          // ✅ Number (30 = 30%)
+
+      // Discount percentage
+      discount: calcDiscount,
+
       images: images || [],
       sizes: sizes || [],
       colors: colors || [],
       description,
+
       stockCount: stockCount || 50,
-      sellerId: req.user._id,          // ✅ Always set from JWT
+
+      // Seller JWT se automatically
+      sellerId: req.user._id,
     });
 
     const createdProduct = await product.save();
@@ -114,7 +158,12 @@ export const createProduct = async (req, res) => {
       product: createdProduct,
     });
   } catch (error) {
-    res.status(500).json({ message: error.message });
+    console.log("CREATE PRODUCT ERROR:", error);
+
+    res.status(500).json({
+      success: false,
+      message: error.message,
+    });
   }
 };
 
