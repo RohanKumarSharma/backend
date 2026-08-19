@@ -350,6 +350,15 @@ export const updateOrderStatus = async (req, res) => {
 
     order.orderStatus = orderStatus;
 
+    // COD order delivered hone par payment paid mark karo
+if (
+  order.paymentMethod === "COD" &&
+  orderStatus === "Delivered"
+) {
+  order.isPaid = true;
+  order.paidAt = new Date();
+}
+
     await order.save();
 
     res.status(200).json({
