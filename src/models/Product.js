@@ -11,7 +11,7 @@ const productSchema = new mongoose.Schema(
     subCategory: {
       type: String,
       required: true,
-      enum: ["tshirts", "hoodies", "bottomwear", "jackets"],
+      enum: ["tshirts","oversized-tshirts","jackets", "hoodies", "bottomwear"],
     },
     price: { type: Number, required: true },           // Selling price
     originalPrice: { type: Number, required: true },   // MRP
